@@ -6,6 +6,11 @@ const os = require("os");
 const path = require("path");
 const { evaluateCanary } = require("../src/core");
 const { buildRecallEndpoints } = require("../src/recall/mnemo");
+const {
+  buildIngestUrl,
+  buildCanaryEvidenceEvent,
+  postCanaryEvidence
+} = require("../src/mnemo/writeback");
 
 const sampleMemories = [
   {
@@ -199,8 +204,104 @@ function testMnemoEndpointMapping() {
   );
 }
 
+function testMnemoIngestMapping() {
+  assert.equal(buildIngestUrl({ mnemoUrl: "http://127.0.0.1:7117" }), "http://127.0.0.1:7117/ingest");
+  assert.equal(
+    buildIngestUrl({ mnemoUrl: "https://listing.blun.ai/mnemo/tool/" }),
+    "https://listing.blun.ai/mnemo/ingest"
+  );
+  assert.equal(
+    buildIngestUrl({ mnemoIngestUrl: "https://example.test/custom/ingest/" }),
+    "https://example.test/custom/ingest"
+  );
+}
+
+async function testMnemoWriteback() {
+  const row = {
+    ts: "2026-06-16T21:20:27.391Z",
+    event: "UserPromptSubmit",
+    agent: "dieter",
+    provider: "claude",
+    project: "apps.blun.ai:wizard2",
+    runtime: "test-runtime",
+    mode: "live",
+    injected: true,
+    injected_chars: 512,
+    would_inject_chars: 700,
+    top_k: 5,
+    memories: 5,
+    max_context_chars: 2000,
+    timeout_ms: 3000,
+    canary_agents: ["dieter"],
+    warnings: []
+  };
+  const event = buildCanaryEvidenceEvent(row, { agent: "dieter", mode: "live" });
+  assert.equal(event.kind, "canary_evidence");
+  assert.equal(event.importance, 7);
+  assert.match(event.text, /injected context/);
+
+  const calls = [];
+  const result = await postCanaryEvidence(
+    row,
+    { agent: "dieter", mode: "live" },
+    {
+      mnemoWritebackEnabled: true,
+      mnemoUrl: "https://listing.blun.ai/mnemo/tool/",
+      mnemoTenant: "cortex",
+      writebackTimeoutMs: 100
+    },
+    {},
+    async (url, options) => {
+      calls.push({ url, options });
+      return { ok: true, status: 200 };
+    }
+  );
+
+  assert.equal(result.ok, true);
+  assert.equal(calls[0].url, "https://listing.blun.ai/mnemo/ingest");
+  assert.equal(calls[0].options.headers["X-Tenant-Id"], "cortex");
+  const payload = JSON.parse(calls[0].options.body);
+  assert.equal(payload.kind, "canary_evidence");
+  assert.equal(payload.meta.runtime, "test-runtime");
+}
+
+async function testMnemoWritebackWithoutLiveLog() {
+  const calls = [];
+  const result = await evaluateCanary({
+    agent: "dieter",
+    provider: "claude",
+    project: "apps.blun.ai:wizard2",
+    runtime: "runtime-without-file-log",
+    prompt: "verify writeback",
+    memories: sampleMemories,
+    env: {
+      CANARY_ENABLED: "1",
+      CANARY_LIVE: "1",
+      CANARY_AGENTS: "dieter",
+      CANARY_LIVE_LOG: "0",
+      CANARY_MNEMO_WRITEBACK: "1",
+      CANARY_MNEMO_URL: "https://listing.blun.ai/mnemo/tool/",
+      CANARY_MNEMO_TENANT: "cortex"
+    },
+    writebackFetchImpl: async (url, options) => {
+      calls.push({ url, options });
+      return { ok: true, status: 200 };
+    }
+  });
+
+  assert.equal(result.liveLog.skipped, "disabled");
+  assert.equal(result.mnemoWriteback.ok, true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "https://listing.blun.ai/mnemo/ingest");
+  const payload = JSON.parse(calls[0].options.body);
+  assert.equal(payload.meta.runtime, "runtime-without-file-log");
+}
+
 async function main() {
   testMnemoEndpointMapping();
+  testMnemoIngestMapping();
+  await testMnemoWriteback();
+  await testMnemoWritebackWithoutLiveLog();
   await testShadowDoesNotInject();
   await testLiveOnlyForCanaryAgent();
   await testKillSwitch();

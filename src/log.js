@@ -27,17 +27,8 @@ function runtimeId(input, env) {
   ).trim();
 }
 
-function appendLiveInjectLog(result, input = {}, config = {}, env = process.env) {
-  if (!config.liveLogEnabled) {
-    return { ok: true, skipped: "disabled" };
-  }
-  if (result.mode !== "live") {
-    return { ok: true, skipped: "not-live" };
-  }
-
-  const dir = config.liveLogDir || defaultLiveLogDir();
-  const file = path.join(dir, `canary-live-${dateStamp()}.jsonl`);
-  const row = {
+function buildLiveInjectRow(result, input = {}, config = {}, env = process.env) {
+  return {
     ts: new Date().toISOString(),
     event: input.hookEventName || "UserPromptSubmit",
     agent: result.agent || input.agent || null,
@@ -58,6 +49,19 @@ function appendLiveInjectLog(result, input = {}, config = {}, env = process.env)
     canary_skipped: result.canarySkipped || null,
     warnings: result.warnings || []
   };
+}
+
+function appendLiveInjectLog(result, input = {}, config = {}, env = process.env) {
+  if (!config.liveLogEnabled) {
+    return { ok: true, skipped: "disabled" };
+  }
+  if (result.mode !== "live") {
+    return { ok: true, skipped: "not-live" };
+  }
+
+  const dir = config.liveLogDir || defaultLiveLogDir();
+  const file = path.join(dir, `canary-live-${dateStamp()}.jsonl`);
+  const row = buildLiveInjectRow(result, input, config, env);
 
   try {
     fs.mkdirSync(dir, { recursive: true });
@@ -70,5 +74,6 @@ function appendLiveInjectLog(result, input = {}, config = {}, env = process.env)
 
 module.exports = {
   appendLiveInjectLog,
+  buildLiveInjectRow,
   defaultLiveLogDir
 };

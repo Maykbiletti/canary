@@ -70,6 +70,9 @@ $env:CANARY_KILL_SWITCH="1"
 | `CANARY_MNEMO_WRITEBACK` | - | Write canary evidence back to Mnemo |
 | `CANARY_LIVE_LOG` | `MNEMO_AMBIENT_RECALL_LIVE_LOG` | Write live canary evidence logs |
 | `CANARY_LIVE_LOG_DIR` | `MNEMO_AMBIENT_RECALL_LIVE_LOG_DIR` | Log directory, default `~/.mnemo/canary_live_inject` |
+| `CANARY_MNEMO_WRITEBACK` | `MNEMO_CANARY_WRITEBACK` | Optional fail-open writeback of live evidence into Mnemo `/ingest` |
+| `CANARY_MNEMO_INGEST_URL` | `MNEMO_INGEST_URL` | Explicit Mnemo ingest endpoint; otherwise derived from `CANARY_MNEMO_URL` |
+| `CANARY_MNEMO_TENANT` | `MNEMO_TENANT` | Optional `X-Tenant-Id` for Mnemo ingest |
 
 ## Rollout Rules
 
@@ -92,6 +95,14 @@ When live logging is enabled, every live evaluation writes one JSONL row to:
 ```
 
 Green rollout requires a real agent turn with `mode:"live"`, `injected:true`, and `injected_chars > 0` in that file.
+
+If Mnemo writeback is enabled, Canary also posts a compact `canary_evidence` event to `/ingest`.
+The writeback is fail-open and disabled by default:
+
+```powershell
+$env:CANARY_MNEMO_WRITEBACK="1"
+$env:CANARY_MNEMO_TENANT="cortex"
+```
 
 For the BLUN remote hub, set:
 

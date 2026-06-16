@@ -2,7 +2,8 @@
 
 const { loadConfig, normalizeAgent, isCanaryAgent } = require("./config");
 const { formatAdditionalContext, formatWouldInject } = require("./format");
-const { appendLiveInjectLog } = require("./log");
+const { appendLiveInjectLog, buildLiveInjectRow } = require("./log");
+const { postCanaryEvidence } = require("./mnemo/writeback");
 
 function timeout(ms) {
   return new Promise((_, reject) => {
@@ -124,9 +125,20 @@ async function evaluateCanary(input = {}) {
     }
   };
   const liveLog = appendLiveInjectLog(result, input, config, input.env || process.env);
+  const liveRow = liveLog && liveLog.row
+    ? liveLog.row
+    : buildLiveInjectRow(result, input, config, input.env || process.env);
+  const mnemoWriteback = await postCanaryEvidence(
+    liveRow,
+    result,
+    config,
+    input.env || process.env,
+    input.writebackFetchImpl || input.fetchImpl || globalThis.fetch
+  );
   return {
     ...result,
-    liveLog
+    liveLog,
+    mnemoWriteback
   };
 }
 

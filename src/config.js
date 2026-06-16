@@ -4,6 +4,7 @@ const DEFAULTS = Object.freeze({
   topK: 5,
   maxContextChars: 2000,
   timeoutMs: 3000,
+  writebackTimeoutMs: 1200,
   agent: "unknown",
   provider: "generic",
   mnemoUrl: "http://127.0.0.1:7117"
@@ -95,6 +96,7 @@ function loadConfig(env = process.env) {
     topK: intEnv(env, "CANARY_TOP_K", DEFAULTS.topK),
     maxContextChars: intEnv(env, "CANARY_MAX_CONTEXT_CHARS", DEFAULTS.maxContextChars),
     timeoutMs: intEnv(env, "CANARY_TIMEOUT_MS", DEFAULTS.timeoutMs),
+    writebackTimeoutMs: intEnv(env, "CANARY_MNEMO_WRITEBACK_TIMEOUT_MS", DEFAULTS.writebackTimeoutMs),
     mnemoUrl: String(
       env.CANARY_MNEMO_URL ||
       env.MNEMO_AMBIENT_RECALL_URL ||
@@ -108,7 +110,10 @@ function loadConfig(env = process.env) {
       env.CANARY_LOG_DIR ||
       env.MNEMO_AMBIENT_RECALL_LIVE_LOG_DIR ||
       env.MNEMO_CANARY_LIVE_LOG_DIR ||
-      ""
+      "",
+    mnemoWritebackEnabled: boolEnv(env, "CANARY_MNEMO_WRITEBACK", boolEnv(env, "MNEMO_CANARY_WRITEBACK", false)),
+    mnemoIngestUrl: String(env.CANARY_MNEMO_INGEST_URL || env.MNEMO_INGEST_URL || "").trim(),
+    mnemoTenant: String(env.CANARY_MNEMO_TENANT || env.MNEMO_TENANT || env.MNEMO_OWNER_NAME || "").trim()
   };
 }
 
