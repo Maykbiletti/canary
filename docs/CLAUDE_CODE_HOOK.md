@@ -11,7 +11,7 @@ $env:CANARY_AGENTS="dieter"
 $env:CANARY_AGENT="dieter"
 $env:CANARY_PROVIDER="claude"
 $env:CANARY_LIVE_LOG="1"
-$env:CANARY_MNEMO_URL="http://127.0.0.1:7117"
+$env:CANARY_MNEMO_URL="https://listing.blun.ai/mnemo/tool/"
 ```
 
 Hook command:
@@ -24,6 +24,24 @@ On a Linux host, use the matching absolute path, for example:
 
 ```bash
 node /home/admin/canary/bin/canary.js
+```
+
+Recall endpoint mapping:
+
+- `CANARY_MNEMO_URL=http://127.0.0.1:7117` calls `POST http://127.0.0.1:7117/tool/mem_recall`.
+- `CANARY_MNEMO_URL=https://listing.blun.ai/mnemo/tool/` calls `POST https://listing.blun.ai/mnemo/tool/mem_recall`.
+
+Request body:
+
+```json
+{
+  "query": "prompt + project context",
+  "project": "apps.blun.ai:wizard2",
+  "limit": 5,
+  "mode": "hybrid",
+  "include_journal": true,
+  "track_access": false
+}
 ```
 
 Verification gate:

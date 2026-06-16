@@ -5,6 +5,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { evaluateCanary } = require("../src/core");
+const { buildRecallEndpoints } = require("../src/recall/mnemo");
 
 const sampleMemories = [
   {
@@ -174,7 +175,32 @@ async function testLiveLog() {
   assert.equal(row.runtime, "test-runtime");
 }
 
+function testMnemoEndpointMapping() {
+  assert.deepEqual(
+    buildRecallEndpoints("http://127.0.0.1:7117"),
+    {
+      getRecall: "http://127.0.0.1:7117/recall",
+      postMemRecall: "http://127.0.0.1:7117/tool/mem_recall"
+    }
+  );
+  assert.deepEqual(
+    buildRecallEndpoints("https://listing.blun.ai/mnemo/tool/"),
+    {
+      getRecall: "https://listing.blun.ai/mnemo/recall",
+      postMemRecall: "https://listing.blun.ai/mnemo/tool/mem_recall"
+    }
+  );
+  assert.deepEqual(
+    buildRecallEndpoints("https://listing.blun.ai/mnemo"),
+    {
+      getRecall: "https://listing.blun.ai/mnemo/recall",
+      postMemRecall: "https://listing.blun.ai/mnemo/tool/mem_recall"
+    }
+  );
+}
+
 async function main() {
+  testMnemoEndpointMapping();
   await testShadowDoesNotInject();
   await testLiveOnlyForCanaryAgent();
   await testKillSwitch();

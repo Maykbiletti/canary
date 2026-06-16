@@ -93,6 +93,25 @@ When live logging is enabled, every live evaluation writes one JSONL row to:
 
 Green rollout requires a real agent turn with `mode:"live"`, `injected:true`, and `injected_chars > 0` in that file.
 
+For the BLUN remote hub, set:
+
+```powershell
+$env:CANARY_MNEMO_URL="https://listing.blun.ai/mnemo/tool/"
+```
+
+Canary maps that to `POST https://listing.blun.ai/mnemo/tool/mem_recall` with body:
+
+```json
+{
+  "query": "...",
+  "project": "...",
+  "limit": 5,
+  "mode": "hybrid",
+  "include_journal": true,
+  "track_access": false
+}
+```
+
 ## Status
 
 Early but solid. Shadow runs clean, the gate reports readiness, live canary is scoped per agent, and evidence can be written back to Mnemo.

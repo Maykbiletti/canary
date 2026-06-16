@@ -22,10 +22,25 @@ async function readJsonResponse(response) {
   return normalizeRows(json);
 }
 
+function normalizeBaseUrl(value) {
+  return String(value || "http://127.0.0.1:7117").replace(/\/+$/, "");
+}
+
+function buildRecallEndpoints(baseUrl) {
+  const base = normalizeBaseUrl(baseUrl);
+  const toolBase = base.endsWith("/tool") ? base : `${base}/tool`;
+  const recallBase = base.endsWith("/tool") ? base.slice(0, -"/tool".length) : base;
+  return {
+    getRecall: `${recallBase}/recall`,
+    postMemRecall: `${toolBase}/mem_recall`
+  };
+}
+
 async function recallFromMnemo({ query, project, topK }, options = {}) {
   const env = options.env || process.env;
   const fetchImpl = options.fetchImpl || fetch;
-  const baseUrl = String(options.baseUrl || env.CANARY_MNEMO_URL || env.MNEMO_HUB_URL || "http://127.0.0.1:7117").replace(/\/+$/, "");
+  const baseUrl = normalizeBaseUrl(options.baseUrl || env.CANARY_MNEMO_URL || env.MNEMO_HUB_URL || "http://127.0.0.1:7117");
+  const endpoints = buildRecallEndpoints(baseUrl);
   const limit = Math.max(1, Math.min(5, Number(topK || env.CANARY_TOP_K || 5)));
   const q = String(query || project || "").trim();
   if (!q) return [];
@@ -38,11 +53,11 @@ async function recallFromMnemo({ query, project, topK }, options = {}) {
 
   try {
     const getRecall = fetchImpl(
-      `${baseUrl}/recall?q=${encodeURIComponent(q)}&limit=${encodeURIComponent(String(limit))}&track_access=0`,
+      `${endpoints.getRecall}?q=${encodeURIComponent(q)}&limit=${encodeURIComponent(String(limit))}&track_access=0`,
       { method: "GET", signal: controller.signal }
     ).then(readJsonResponse);
     const postRecall = fetchImpl(
-      `${baseUrl}/tool/mem_recall`,
+      endpoints.postMemRecall,
       {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -61,6 +76,8 @@ async function recallFromMnemo({ query, project, topK }, options = {}) {
 }
 
 module.exports = {
+  buildRecallEndpoints,
+  normalizeBaseUrl,
   normalizeRows,
   recallFromMnemo
 };
