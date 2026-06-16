@@ -1,6 +1,9 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
 const { evaluateCanary } = require("../src/core");
 
 const sampleMemories = [
@@ -27,7 +30,8 @@ async function testShadowDoesNotInject() {
     env: {
       CANARY_ENABLED: "1",
       CANARY_SHADOW: "1",
-      CANARY_LIVE: "0"
+      CANARY_LIVE: "0",
+      CANARY_LIVE_LOG: "0"
     }
   });
 
@@ -47,7 +51,8 @@ async function testLiveOnlyForCanaryAgent() {
     env: {
       CANARY_ENABLED: "1",
       CANARY_LIVE: "1",
-      CANARY_AGENTS: "dieter"
+      CANARY_AGENTS: "dieter",
+      CANARY_LIVE_LOG: "0"
     }
   });
 
@@ -63,7 +68,8 @@ async function testLiveOnlyForCanaryAgent() {
     env: {
       CANARY_ENABLED: "1",
       CANARY_LIVE: "1",
-      CANARY_AGENTS: "dieter"
+      CANARY_AGENTS: "dieter",
+      CANARY_LIVE_LOG: "0"
     }
   });
 
@@ -81,7 +87,8 @@ async function testKillSwitch() {
     env: {
       CANARY_ENABLED: "1",
       CANARY_LIVE: "1",
-      CANARY_KILL_SWITCH: "1"
+      CANARY_KILL_SWITCH: "1",
+      CANARY_LIVE_LOG: "0"
     }
   });
 
@@ -100,7 +107,8 @@ async function testFailOpenOnRecallError() {
       CANARY_ENABLED: "1",
       CANARY_LIVE: "1",
       CANARY_AGENTS: "dieter",
-      CANARY_TIMEOUT_MS: "100"
+      CANARY_TIMEOUT_MS: "100",
+      CANARY_LIVE_LOG: "0"
     },
     recall: async () => {
       throw new Error("hub unavailable");
@@ -126,7 +134,8 @@ async function testCaps() {
       CANARY_ENABLED: "1",
       CANARY_LIVE: "1",
       CANARY_AGENTS: "dieter",
-      CANARY_MAX_CONTEXT_CHARS: "180"
+      CANARY_MAX_CONTEXT_CHARS: "180",
+      CANARY_LIVE_LOG: "0"
     }
   });
 
@@ -135,12 +144,43 @@ async function testCaps() {
   assert.match(result.additionalContext, /capped/);
 }
 
+async function testLiveLog() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "canary-live-log-"));
+  const result = await evaluateCanary({
+    agent: "dieter",
+    provider: "claude",
+    project: "apps.blun.ai:wizard2",
+    prompt: "verify live log",
+    runtime: "test-runtime",
+    memories: sampleMemories,
+    env: {
+      CANARY_ENABLED: "1",
+      CANARY_LIVE: "1",
+      CANARY_AGENTS: "dieter",
+      CANARY_LIVE_LOG: "1",
+      CANARY_LIVE_LOG_DIR: dir
+    }
+  });
+
+  assert.equal(result.injected, true);
+  assert.equal(result.liveLog.ok, true);
+  assert.ok(fs.existsSync(result.liveLog.file));
+  const row = JSON.parse(fs.readFileSync(result.liveLog.file, "utf8").trim());
+  assert.equal(row.agent, "dieter");
+  assert.equal(row.mode, "live");
+  assert.equal(row.injected, true);
+  assert.ok(row.injected_chars > 0);
+  assert.equal(row.top_k, 5);
+  assert.equal(row.runtime, "test-runtime");
+}
+
 async function main() {
   await testShadowDoesNotInject();
   await testLiveOnlyForCanaryAgent();
   await testKillSwitch();
   await testFailOpenOnRecallError();
   await testCaps();
+  await testLiveLog();
   console.log("canary tests passed");
 }
 
@@ -148,4 +188,3 @@ main().catch((error) => {
   console.error(error);
   process.exit(1);
 });
-

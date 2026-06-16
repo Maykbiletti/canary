@@ -5,7 +5,8 @@ const DEFAULTS = Object.freeze({
   maxContextChars: 2000,
   timeoutMs: 3000,
   agent: "unknown",
-  provider: "generic"
+  provider: "generic",
+  mnemoUrl: "http://127.0.0.1:7117"
 });
 
 function normalizeAgent(value) {
@@ -93,7 +94,21 @@ function loadConfig(env = process.env) {
     canaryAgents: pickCanaryAgents(env),
     topK: intEnv(env, "CANARY_TOP_K", DEFAULTS.topK),
     maxContextChars: intEnv(env, "CANARY_MAX_CONTEXT_CHARS", DEFAULTS.maxContextChars),
-    timeoutMs: intEnv(env, "CANARY_TIMEOUT_MS", DEFAULTS.timeoutMs)
+    timeoutMs: intEnv(env, "CANARY_TIMEOUT_MS", DEFAULTS.timeoutMs),
+    mnemoUrl: String(
+      env.CANARY_MNEMO_URL ||
+      env.MNEMO_AMBIENT_RECALL_URL ||
+      env.MNEMO_AMBIENT_HUB_URL ||
+      env.MNEMO_HUB_URL ||
+      env.MNEMO_HOST ||
+      DEFAULTS.mnemoUrl
+    ).replace(/\/+$/, ""),
+    liveLogEnabled: boolEnv(env, "CANARY_LIVE_LOG", boolEnv(env, "MNEMO_AMBIENT_RECALL_LIVE_LOG", true)),
+    liveLogDir: env.CANARY_LIVE_LOG_DIR ||
+      env.CANARY_LOG_DIR ||
+      env.MNEMO_AMBIENT_RECALL_LIVE_LOG_DIR ||
+      env.MNEMO_CANARY_LIVE_LOG_DIR ||
+      ""
   };
 }
 
@@ -114,4 +129,3 @@ module.exports = {
   loadConfig,
   isCanaryAgent
 };
-

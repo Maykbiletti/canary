@@ -2,6 +2,7 @@
 
 const { loadConfig, normalizeAgent, isCanaryAgent } = require("./config");
 const { formatAdditionalContext, formatWouldInject } = require("./format");
+const { appendLiveInjectLog } = require("./log");
 
 function timeout(ms) {
   return new Promise((_, reject) => {
@@ -104,7 +105,7 @@ async function evaluateCanary(input = {}) {
         })
       : "";
 
-  return {
+  const result = {
     ...resultBase,
     mode: effectiveMode,
     canarySkipped: config.mode === "live" && !liveAllowed ? "agent-not-allowlisted" : undefined,
@@ -122,10 +123,14 @@ async function evaluateCanary(input = {}) {
       additionalContext
     }
   };
+  const liveLog = appendLiveInjectLog(result, input, config, input.env || process.env);
+  return {
+    ...result,
+    liveLog
+  };
 }
 
 module.exports = {
   evaluateCanary,
   buildQuery
 };
-

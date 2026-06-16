@@ -44,6 +44,7 @@ Enable live canary for one agent:
 ```powershell
 $env:CANARY_LIVE="1"
 $env:CANARY_AGENTS="dieter"
+$env:CANARY_LIVE_LOG="1"
 node bin/canary.js < examples/payload.json
 ```
 
@@ -65,8 +66,10 @@ $env:CANARY_KILL_SWITCH="1"
 | `CANARY_TOP_K` | - | Max memories |
 | `CANARY_MAX_CONTEXT_CHARS` | - | Hard context cap |
 | `CANARY_TIMEOUT_MS` | - | Recall timeout |
-| `CANARY_MNEMO_URL` | `MNEMO_HUB_URL` | Recall/writeback hub |
+| `CANARY_MNEMO_URL` | `MNEMO_HUB_URL` | Mnemo recall/writeback HTTP endpoint |
 | `CANARY_MNEMO_WRITEBACK` | - | Write canary evidence back to Mnemo |
+| `CANARY_LIVE_LOG` | `MNEMO_AMBIENT_RECALL_LIVE_LOG` | Write live canary evidence logs |
+| `CANARY_LIVE_LOG_DIR` | `MNEMO_AMBIENT_RECALL_LIVE_LOG_DIR` | Log directory, default `~/.mnemo/canary_live_inject` |
 
 ## Rollout Rules
 
@@ -81,6 +84,14 @@ $env:CANARY_KILL_SWITCH="1"
 Canary always returns `decision: "allow"`. If recall fails, times out, or is disabled, the agent continues without injected context.
 
 Live context is returned only in `additionalContext` and `hookSpecificOutput.additionalContext`.
+
+When live logging is enabled, every live evaluation writes one JSONL row to:
+
+```text
+~/.mnemo/canary_live_inject/canary-live-YYYY-MM-DD.jsonl
+```
+
+Green rollout requires a real agent turn with `mode:"live"`, `injected:true`, and `injected_chars > 0` in that file.
 
 ## Status
 

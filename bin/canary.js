@@ -3,6 +3,7 @@
 
 const { evaluateCanary } = require("../src/core");
 const adapters = require("../src/index").adapters;
+const { recallFromMnemo } = require("../src/recall/mnemo");
 
 function readStdin() {
   return new Promise((resolve, reject) => {
@@ -23,7 +24,14 @@ async function main() {
   const result = await evaluateCanary({
     ...input,
     provider,
-    recall: async () => input.memories || []
+    recall: async (request) => {
+      if (Array.isArray(input.memories)) return input.memories;
+      if (String(process.env.CANARY_RECALL || "mnemo").toLowerCase() === "none") return [];
+      return recallFromMnemo(request, {
+        env: process.env,
+        timeoutMs: Number(process.env.CANARY_TIMEOUT_MS || 3000)
+      });
+    }
   });
 
   const adapter = adapters[provider];
@@ -50,4 +58,3 @@ main().catch((error) => {
   );
   process.exit(0);
 });
-

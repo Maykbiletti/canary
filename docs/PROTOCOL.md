@@ -54,6 +54,26 @@ Kimi and Gemini should consume the same additive block as a pre-prompt/context f
 2. Run soak logs on real traffic.
 3. Verify `CANARY_KILL_SWITCH=1` disables everything immediately.
 4. Set `CANARY_LIVE=1`, `CANARY_AGENTS=dieter`.
-5. Watch live canary metrics.
+5. Set `CANARY_LIVE_LOG=1` and verify `~/.mnemo/canary_live_inject/canary-live-YYYY-MM-DD.jsonl`.
 6. Expand the allowlist only after clean results.
 
+## Live Evidence
+
+The live canary is not green from a smoke test alone. A real agent turn must produce a persistent JSONL row:
+
+```json
+{
+  "agent": "dieter",
+  "runtime": "session-or-thread",
+  "mode": "live",
+  "injected": true,
+  "injected_chars": 1234,
+  "top_k": 5
+}
+```
+
+Default path:
+
+```text
+~/.mnemo/canary_live_inject/canary-live-YYYY-MM-DD.jsonl
+```
