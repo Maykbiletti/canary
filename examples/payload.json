@@ -1,0 +1,21 @@
+{
+  "agent": "dieter",
+  "provider": "claude",
+  "project": "apps.blun.ai:wizard2",
+  "prompt": "Canary live smoke for ambient recall.",
+  "memories": [
+    {
+      "id": "16826",
+      "kind": "message",
+      "actor": "Dieterthe_bot",
+      "preview": "Canary should start with one live agent, fail-open, and keep the kill-switch ready."
+    },
+    {
+      "id": "16829",
+      "kind": "message",
+      "actor": "Filedatabase",
+      "preview": "Build a standalone repo named canary for Claude, Codex, Kimi, and Gemini."
+    }
+  ]
+}
+
